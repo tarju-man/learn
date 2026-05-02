@@ -310,6 +310,7 @@ const state = {
   view: "learn",
   selectedLevel: 0,
   selectedStage: 0,
+  selectedSentence: 0,
   quiz: null,
   review: null,
   dictionary: {
@@ -326,6 +327,210 @@ const USERS_KEY = "tarjuman_users";
 const TRANSLATION_CACHE_KEY = "tarjuman_translation_cache";
 const translationCache = readJson(TRANSLATION_CACHE_KEY, {});
 
+const COURSE_TOPICS = [
+  "الحياة اليومية",
+  "العمل والإدارة",
+  "السفر والتنقل",
+  "الدراسة والمعرفة",
+  "التسوق والخدمات",
+  "الصحة والعادات",
+  "العلاقات والتواصل",
+  "التقنية والإنترنت",
+  "المال والأرقام",
+  "الطعام والضيافة",
+];
+
+const COURSE_BANDS = [
+  "مبتدئ",
+  "أساسي",
+  "ما قبل المتوسط",
+  "متوسط",
+  "متوسط أعلى",
+  "متقدم",
+  "متقدم عملي",
+  "احترافي",
+  "احترافي عال",
+  "خبير",
+];
+
+const SENTENCE_POOLS = {
+  en: {
+    subjects: [
+      ["I", "أنا", "pronoun"],
+      ["You", "أنت", "pronoun"],
+      ["We", "نحن", "pronoun"],
+      ["They", "هم", "pronoun"],
+      ["The student", "الطالب", "noun"],
+      ["The teacher", "المعلم", "noun"],
+      ["The manager", "المدير", "noun"],
+      ["The customer", "العميل", "noun"],
+      ["The team", "الفريق", "noun"],
+      ["The family", "العائلة", "noun"],
+      ["My friend", "صديقي", "noun"],
+      ["The company", "الشركة", "noun"],
+    ],
+    verbs: [
+      ["learn", "يتعلم", "verb"],
+      ["read", "يقرأ", "verb"],
+      ["write", "يكتب", "verb"],
+      ["prepare", "يجهز", "verb"],
+      ["visit", "يزور", "verb"],
+      ["explain", "يشرح", "verb"],
+      ["organize", "ينظم", "verb"],
+      ["discuss", "يناقش", "verb"],
+      ["compare", "يقارن", "verb"],
+      ["improve", "يحسن", "verb"],
+      ["design", "يصمم", "verb"],
+      ["analyze", "يحلل", "verb"],
+      ["recommend", "يوصي", "verb"],
+      ["evaluate", "يقيم", "verb"],
+      ["negotiate", "يفاوض", "verb"],
+      ["summarize", "يلخص", "verb"],
+      ["develop", "يطور", "verb"],
+      ["achieve", "يحقق", "verb"],
+    ],
+    objects: [
+      ["English", "الإنجليزية", "noun"],
+      ["Turkish", "التركية", "noun"],
+      ["a lesson", "درسًا", "noun"],
+      ["the report", "التقرير", "noun"],
+      ["the plan", "الخطة", "noun"],
+      ["a message", "رسالة", "noun"],
+      ["the schedule", "الجدول", "noun"],
+      ["a solution", "حلًا", "noun"],
+      ["a question", "سؤالًا", "noun"],
+      ["the project", "المشروع", "noun"],
+      ["the result", "النتيجة", "noun"],
+      ["the system", "النظام", "noun"],
+      ["a new idea", "فكرة جديدة", "noun"],
+      ["the details", "التفاصيل", "noun"],
+    ],
+    places: [
+      ["at home", "في المنزل", "place"],
+      ["at school", "في المدرسة", "place"],
+      ["in the office", "في المكتب", "place"],
+      ["online", "عبر الإنترنت", "place"],
+      ["in the meeting", "في الاجتماع", "place"],
+      ["at the station", "في المحطة", "place"],
+      ["at the airport", "في المطار", "place"],
+      ["in the market", "في السوق", "place"],
+      ["in class", "في الصف", "place"],
+      ["in the city", "في المدينة", "place"],
+    ],
+    times: [
+      ["today", "اليوم", "time"],
+      ["every morning", "كل صباح", "time"],
+      ["before work", "قبل العمل", "time"],
+      ["after lunch", "بعد الغداء", "time"],
+      ["this evening", "هذا المساء", "time"],
+      ["tomorrow", "غدًا", "time"],
+      ["during the week", "خلال الأسبوع", "time"],
+      ["soon", "قريبًا", "time"],
+      ["carefully", "بعناية", "adverb"],
+      ["with confidence", "بثقة", "phrase"],
+    ],
+  },
+  tr: {
+    subjects: [
+      ["Ben", "أنا", "zamir"],
+      ["Sen", "أنت", "zamir"],
+      ["Biz", "نحن", "zamir"],
+      ["Onlar", "هم", "zamir"],
+      ["Öğrenci", "الطالب", "isim"],
+      ["Öğretmen", "المعلم", "isim"],
+      ["Müdür", "المدير", "isim"],
+      ["Müşteri", "العميل", "isim"],
+      ["Takım", "الفريق", "isim"],
+      ["Aile", "العائلة", "isim"],
+      ["Arkadaşım", "صديقي", "isim"],
+      ["Şirket", "الشركة", "isim"],
+    ],
+    verbs: [
+      ["öğrenir", "يتعلم", "fiil"],
+      ["okur", "يقرأ", "fiil"],
+      ["yazar", "يكتب", "fiil"],
+      ["hazırlar", "يجهز", "fiil"],
+      ["ziyaret eder", "يزور", "fiil"],
+      ["açıklar", "يشرح", "fiil"],
+      ["düzenler", "ينظم", "fiil"],
+      ["tartışır", "يناقش", "fiil"],
+      ["karşılaştırır", "يقارن", "fiil"],
+      ["geliştirir", "يحسن", "fiil"],
+      ["tasarlar", "يصمم", "fiil"],
+      ["analiz eder", "يحلل", "fiil"],
+      ["önerir", "يوصي", "fiil"],
+      ["değerlendirir", "يقيم", "fiil"],
+      ["müzakere eder", "يفاوض", "fiil"],
+      ["özetler", "يلخص", "fiil"],
+      ["geliştirir", "يطور", "fiil"],
+      ["başarır", "يحقق", "fiil"],
+    ],
+    objects: [
+      ["İngilizceyi", "الإنجليزية", "isim"],
+      ["Türkçeyi", "التركية", "isim"],
+      ["bir dersi", "درسًا", "isim"],
+      ["raporu", "التقرير", "isim"],
+      ["planı", "الخطة", "isim"],
+      ["bir mesajı", "رسالة", "isim"],
+      ["programı", "الجدول", "isim"],
+      ["bir çözümü", "حلًا", "isim"],
+      ["bir soruyu", "سؤالًا", "isim"],
+      ["projeyi", "المشروع", "isim"],
+      ["sonucu", "النتيجة", "isim"],
+      ["sistemi", "النظام", "isim"],
+      ["yeni bir fikri", "فكرة جديدة", "isim"],
+      ["detayları", "التفاصيل", "isim"],
+    ],
+    places: [
+      ["evde", "في المنزل", "yer"],
+      ["okulda", "في المدرسة", "yer"],
+      ["ofiste", "في المكتب", "yer"],
+      ["çevrim içi", "عبر الإنترنت", "yer"],
+      ["toplantıda", "في الاجتماع", "yer"],
+      ["istasyonda", "في المحطة", "yer"],
+      ["havaalanında", "في المطار", "yer"],
+      ["pazarda", "في السوق", "yer"],
+      ["sınıfta", "في الصف", "yer"],
+      ["şehirde", "في المدينة", "yer"],
+    ],
+    times: [
+      ["bugün", "اليوم", "zaman"],
+      ["her sabah", "كل صباح", "zaman"],
+      ["işten önce", "قبل العمل", "zaman"],
+      ["öğle yemeğinden sonra", "بعد الغداء", "zaman"],
+      ["bu akşam", "هذا المساء", "zaman"],
+      ["yarın", "غدًا", "zaman"],
+      ["hafta içinde", "خلال الأسبوع", "zaman"],
+      ["yakında", "قريبًا", "zaman"],
+      ["dikkatle", "بعناية", "zarf"],
+      ["güvenle", "بثقة", "zarf"],
+    ],
+  },
+};
+
+const ARABIC_VERB_FORMS = {
+  "يتعلم": ["أتعلم", "تتعلم", "نتعلم", "يتعلم"],
+  "يقرأ": ["أقرأ", "تقرأ", "نقرأ", "يقرأ"],
+  "يكتب": ["أكتب", "تكتب", "نكتب", "يكتب"],
+  "يجهز": ["أجهز", "تجهز", "نجهز", "يجهز"],
+  "يزور": ["أزور", "تزور", "نزور", "يزور"],
+  "يشرح": ["أشرح", "تشرح", "نشرح", "يشرح"],
+  "ينظم": ["أنظم", "تنظم", "ننظم", "ينظم"],
+  "يناقش": ["أناقش", "تناقش", "نناقش", "يناقش"],
+  "يقارن": ["أقارن", "تقارن", "نقارن", "يقارن"],
+  "يحسن": ["أحسن", "تحسن", "نحسن", "يحسن"],
+  "يصمم": ["أصمم", "تصمم", "نصمم", "يصمم"],
+  "يحلل": ["أحلل", "تحلل", "نحلل", "يحلل"],
+  "يوصي": ["أوصي", "توصي", "نوصي", "يوصي"],
+  "يقيم": ["أقيم", "تقيم", "نقيم", "يقيم"],
+  "يفاوض": ["أفاوض", "تفاوض", "نفاوض", "يفاوض"],
+  "يلخص": ["ألخص", "تلخص", "نلخص", "يلخص"],
+  "يطور": ["أطور", "تطور", "نطور", "يطور"],
+  "يحقق": ["أحقق", "تحقق", "نحقق", "يحقق"],
+};
+
+Object.assign(CURRICULUM, buildGeneratedCurriculum());
+
 document.addEventListener("submit", handleSubmit);
 document.addEventListener("click", handleClick);
 
@@ -340,6 +545,105 @@ async function init() {
 
 function item(id, word, ar, pos, sentence, sentenceAr, note) {
   return { id, word, ar, pos, sentence, sentenceAr, note };
+}
+
+function buildGeneratedCurriculum() {
+  return {
+    en: buildLanguageCourse("en"),
+    tr: buildLanguageCourse("tr"),
+  };
+}
+
+function buildLanguageCourse(lang) {
+  const levels = Array.from({ length: 50 }, (_, levelIndex) => {
+    const band = COURSE_BANDS[Math.min(COURSE_BANDS.length - 1, Math.floor(levelIndex / 5))];
+    return {
+      id: `${lang}-l${levelIndex + 1}`,
+      title: `المستوى ${levelIndex + 1}`,
+      subtitle: `${band} · من الجمل اليومية إلى التعبير الاحترافي`,
+      stages: Array.from({ length: 10 }, (_, stageIndex) => {
+        const topic = COURSE_TOPICS[(levelIndex + stageIndex) % COURSE_TOPICS.length];
+        return {
+          id: `${lang}-l${levelIndex + 1}-s${stageIndex + 1}`,
+          title: `المرحلة ${stageIndex + 1}`,
+          focus: topic,
+          items: Array.from({ length: 10 }, (_, sentenceIndex) => {
+            return buildCourseSentence(lang, levelIndex, stageIndex, sentenceIndex, topic, band);
+          }),
+        };
+      }),
+    };
+  });
+  return { levels };
+}
+
+function buildCourseSentence(lang, levelIndex, stageIndex, sentenceIndex, topic, band) {
+  const pool = SENTENCE_POOLS[lang];
+  const seed = levelIndex * 100 + stageIndex * 10 + sentenceIndex;
+  const subject = cyclePick(pool.subjects, seed);
+  const verb = cyclePick(pool.verbs, seed + levelIndex + 1);
+  const object = cyclePick(pool.objects, seed + stageIndex + 2);
+  const place = cyclePick(pool.places, seed + sentenceIndex + 3);
+  const time = cyclePick(pool.times, seed + levelIndex + stageIndex + 4);
+  const connectors = lang === "en"
+    ? ["because practice builds confidence", "to make steady progress", "while learning new words", "so the meaning becomes clear", "before moving to the next task"]
+    : ["çünkü pratik güven kazandırır", "düzenli ilerlemek için", "yeni kelimeler öğrenirken", "anlam daha net olsun diye", "sonraki göreve geçmeden önce"];
+  const connectorsAr = [
+    "لأن التدريب يبني الثقة",
+    "لتحقيق تقدم ثابت",
+    "أثناء تعلم كلمات جديدة",
+    "لكي يصبح المعنى واضحًا",
+    "قبل الانتقال إلى المهمة التالية",
+  ];
+  const connector = cyclePick(connectors, seed + 5);
+  const connectorAr = cyclePick(connectorsAr, seed + 5);
+  const isAdvanced = levelIndex >= 20;
+
+  const text = lang === "en"
+    ? `${subject[0]} ${verb[0]} ${object[0]} ${place[0]} ${time[0]}${isAdvanced ? ` ${connector}` : ""}.`
+    : `${subject[0]} ${place[0]} ${time[0]} ${object[0]} ${verb[0]}${isAdvanced ? ` ${connector}` : ""}.`;
+  const arVerb = inflectArabicVerb(subject[0], verb[1]);
+  const ar = `${subject[1]} ${arVerb} ${object[1]} ${place[1]} ${time[1]}${isAdvanced ? ` ${connectorAr}` : ""}.`;
+  const words = uniqueWords([subject, verb, object, place, time].map(([word, arWord, pos]) => ({ word, ar: arWord, pos })));
+  const first = words[0];
+
+  return {
+    id: `${lang}-l${levelIndex + 1}-s${stageIndex + 1}-q${sentenceIndex + 1}`,
+    number: sentenceIndex + 1,
+    topic,
+    band,
+    sentence: text,
+    sentenceAr: ar,
+    words,
+    word: first.word,
+    ar: first.ar,
+    pos: first.pos,
+    note: `${topic} · ${band}`,
+  };
+}
+
+function cyclePick(values, index) {
+  return values[index % values.length];
+}
+
+function uniqueWords(words) {
+  const seen = new Set();
+  return words.filter((entry) => {
+    const key = normalizeWord(entry.word);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function inflectArabicVerb(subjectWord, verb) {
+  const forms = ARABIC_VERB_FORMS[verb];
+  if (!forms) return verb;
+  const normalized = normalizeWord(subjectWord);
+  if (["i", "ben"].includes(normalized)) return forms[0];
+  if (["you", "sen"].includes(normalized)) return forms[1];
+  if (["we", "biz"].includes(normalized)) return forms[2];
+  return forms[3];
 }
 
 async function initFirebase() {
@@ -436,6 +740,21 @@ async function handleClick(event) {
   if (action === "select-stage") {
     state.selectedLevel = Number(actionTarget.dataset.level || 0);
     state.selectedStage = Number(actionTarget.dataset.stage || 0);
+    state.selectedSentence = 0;
+    state.quiz = null;
+    render();
+  }
+
+  if (action === "select-level") {
+    state.selectedLevel = Number(actionTarget.dataset.level || 0);
+    state.selectedStage = 0;
+    state.selectedSentence = 0;
+    state.quiz = null;
+    render();
+  }
+
+  if (action === "select-sentence") {
+    state.selectedSentence = Number(actionTarget.dataset.sentence || 0);
     state.quiz = null;
     render();
   }
@@ -449,7 +768,7 @@ async function handleClick(event) {
   }
 
   if (action === "save-item") {
-    await markItemStudied(actionTarget.dataset.itemId);
+    await markItemStudied(actionTarget.dataset.itemId || getCurrentSentence()?.id);
   }
 
   if (action === "save-stage") {
@@ -458,6 +777,20 @@ async function handleClick(event) {
 
   if (action === "start-stage-quiz") {
     startStageQuiz();
+  }
+
+  if (action === "start-sentence-quiz") {
+    startSentenceQuiz();
+  }
+
+  if (action === "prev-sentence") {
+    state.selectedSentence = Math.max(0, state.selectedSentence - 1);
+    render();
+  }
+
+  if (action === "next-sentence") {
+    state.selectedSentence = Math.min(getCurrentStage().items.length - 1, state.selectedSentence + 1);
+    render();
   }
 
   if (action === "answer-quiz") {
@@ -696,7 +1029,7 @@ function renderTopbar() {
         </div>
       </div>
       <div class="topbar-actions">
-        <span class="stat-pill">${icon("book-marked")} ${studied} محفوظة</span>
+        <span class="stat-pill">${icon("book-marked")} ${studied} دروس مراجعة</span>
         <span class="stat-pill">${icon("badge-check")} ${completed} مراحل</span>
         <span class="sync-pill ${syncClass}">${icon(syncClass === "online" ? "wifi" : "wifi-off")} ${syncText}</span>
       </div>
@@ -737,20 +1070,22 @@ function renderLearnView() {
   clampSelectedStage();
   const level = langData.levels[state.selectedLevel];
   const stage = level.stages[state.selectedStage];
+  const sentence = stage.items[state.selectedSentence];
   const stageKey = getStageKey(lang, state.selectedLevel, state.selectedStage);
   const savedInStage = stage.items.filter((entry) => isStudied(entry.id)).length;
   const stageScore = getStageScore(lang, stageKey);
   const percent = Math.round((getStudiedItems(lang).length / flattenItems(lang).length) * 100);
+  const sentenceDone = isStudied(sentence.id);
 
   return `
     <div class="view-title">
       <div>
         <p class="eyebrow">${LANGUAGE_META[lang].label}</p>
         <h1>${level.title}: ${escapeHtml(stage.focus)}</h1>
-        <p>${level.subtitle} · ${stage.title}</p>
+        <p>${level.subtitle} · ${stage.title} · الجملة ${state.selectedSentence + 1} من 10</p>
       </div>
       <div class="stage-toolbar">
-        <button class="ghost-btn" type="button" data-action="save-stage">${icon("save")} حفظ المرحلة</button>
+        <button class="ghost-btn" type="button" data-action="save-stage">${icon("save")} حفظ جمل المرحلة</button>
         <button class="secondary-btn" type="button" data-action="start-stage-quiz">${icon("target")} اختبار المرحلة</button>
       </div>
     </div>
@@ -760,25 +1095,39 @@ function renderLearnView() {
     </div>
 
     <div class="dashboard-grid">
-      <section class="lesson-grid">
-        ${stage.items.map((entry) => renderLessonCard(entry, lang)).join("")}
+      <section class="lesson-focus">
+        <div class="sentence-tabs">
+          ${stage.items
+            .map((entry, index) => {
+              const active = index === state.selectedSentence ? " active" : "";
+              const complete = isStudied(entry.id) ? " complete" : "";
+              return `<button class="stage-chip${active}${complete}" type="button" data-action="select-sentence" data-sentence="${index}">${index + 1}</button>`;
+            })
+            .join("")}
+        </div>
+        ${renderSentenceLesson(sentence, lang)}
+        <div class="lesson-nav-row">
+          <button class="ghost-btn" type="button" data-action="prev-sentence" ${state.selectedSentence === 0 ? "disabled" : ""}>${icon("arrow-right")} السابق</button>
+          <button class="secondary-btn" type="button" data-action="start-sentence-quiz">${icon(sentenceDone ? "badge-check" : "brain")} ${sentenceDone ? "مراجعة اختبار الجملة" : "إنهاء الجملة واختبارها"}</button>
+          <button class="ghost-btn" type="button" data-action="next-sentence" ${state.selectedSentence === stage.items.length - 1 ? "disabled" : ""}>التالي ${icon("arrow-left")}</button>
+        </div>
       </section>
       <aside class="panel stage-summary">
         <div>
           <p class="eyebrow">تقدمك الآن</p>
-          <h2>${savedInStage} من ${stage.items.length} كلمات محفوظة</h2>
+          <h2>${savedInStage} من ${stage.items.length} دروس مكتملة</h2>
           <p class="muted">نتيجة آخر اختبار: ${stageScore === null ? "لم يجر بعد" : `${stageScore}%`}</p>
         </div>
         <div class="progress-track" aria-label="نسبة التقدم">
           <div class="progress-fill" style="width:${percent}%"></div>
         </div>
         <div class="metric-grid">
-          <div class="metric"><strong>${getStudiedItems(lang).length}</strong><span>بطاقات في المراجعة</span></div>
+          <div class="metric"><strong>${getStudiedItems(lang).length}</strong><span>دروس في المراجعة</span></div>
           <div class="metric"><strong>${getCompletedStages(lang).length}</strong><span>مراحل مكتملة</span></div>
         </div>
         <ul class="mini-list">
           ${stage.items
-            .map((entry) => `<li><span>${escapeHtml(entry.ar)}</span><strong dir="ltr">${escapeHtml(entry.word)}</strong></li>`)
+            .map((entry) => `<li><span>جملة ${entry.number}</span><strong dir="ltr">${escapeHtml(entry.sentence.slice(0, 46))}</strong></li>`)
             .join("")}
         </ul>
       </aside>
@@ -787,55 +1136,73 @@ function renderLearnView() {
 }
 
 function renderStageSelector(lang) {
-  return CURRICULUM[lang].levels
+  const levels = CURRICULUM[lang].levels;
+  const levelChips = levels
     .map((level, levelIndex) => {
-      const chips = level.stages
-        .map((stage, stageIndex) => {
-          const selected = state.selectedLevel === levelIndex && state.selectedStage === stageIndex ? " active" : "";
-          const complete = isStageCompleted(lang, getStageKey(lang, levelIndex, stageIndex)) ? " complete" : "";
-          return `
-            <button class="stage-chip${selected}${complete}" type="button" data-action="select-stage" data-level="${levelIndex}" data-stage="${stageIndex}">
-              ${levelIndex + 1}-${stageIndex + 1} · ${escapeHtml(stage.focus)}
-            </button>
-          `;
-        })
-        .join("");
+      const active = levelIndex === state.selectedLevel ? " active" : "";
+      return `<button class="stage-chip${active}" type="button" data-action="select-level" data-level="${levelIndex}">م ${levelIndex + 1}</button>`;
+    })
+    .join("");
+  const stageChips = levels[state.selectedLevel].stages
+    .map((stage, stageIndex) => {
+      const selected = state.selectedStage === stageIndex ? " active" : "";
+      const complete = isStageCompleted(lang, getStageKey(lang, state.selectedLevel, stageIndex)) ? " complete" : "";
       return `
-        <p class="eyebrow">${level.title}</p>
-        <div class="stage-list">${chips}</div>
+        <button class="stage-chip${selected}${complete}" type="button" data-action="select-stage" data-level="${state.selectedLevel}" data-stage="${stageIndex}">
+          ${stageIndex + 1} · ${escapeHtml(stage.focus)}
+        </button>
       `;
     })
     .join("");
+
+  return `
+    <p class="eyebrow">٥٠ مستوى من مبتدئ إلى محترف</p>
+    <div class="stage-list">${levelChips}</div>
+    <p class="eyebrow">مراحل ${levels[state.selectedLevel].title}</p>
+    <div class="stage-list">${stageChips}</div>
+  `;
 }
 
-function renderLessonCard(entry, lang) {
+function renderSentenceLesson(entry, lang) {
   const saved = isStudied(entry.id);
   return `
-    <article class="lesson-card">
-      <div class="card-head">
+    <article class="sentence-lesson-card">
+      <div class="sentence-hero">
         <div>
-          <div class="target-word" lang="${lang}" dir="ltr">${escapeHtml(entry.word)}</div>
-          <div class="word-meta">
-            <span class="tag">${escapeHtml(entry.pos)}</span>
-            <span class="tag">${escapeHtml(entry.note)}</span>
-          </div>
-        </div>
-        <button class="icon-btn" type="button" data-action="speak" data-lang="${lang}" data-text="${attr(entry.word)}" aria-label="تشغيل نطق الكلمة">${icon("volume-2")}</button>
-      </div>
-      <div>
-        <p class="meaning">${escapeHtml(entry.ar)}</p>
-        <div class="sentence-box">
+          <p class="eyebrow">درس الجملة ${entry.number}</p>
           <p class="sentence" dir="ltr">${escapeHtml(entry.sentence)}</p>
           <p class="sentence-ar">${escapeHtml(entry.sentenceAr)}</p>
+          <div class="word-meta">
+            <span class="tag">${escapeHtml(entry.topic)}</span>
+            <span class="tag">${escapeHtml(entry.band)}</span>
+            <span class="tag">${entry.words.length} كلمات</span>
+          </div>
         </div>
+        <button class="icon-btn" type="button" data-action="speak" data-lang="${lang}" data-text="${attr(entry.sentence)}" aria-label="قراءة الجملة بصوت ذكي">${icon("audio-lines")}</button>
+      </div>
+      <div class="word-card-grid">
+        ${entry.words.map((word) => renderWordToken(word, lang)).join("")}
       </div>
       <div class="card-actions">
-        <button class="small-btn" type="button" data-action="speak" data-lang="${lang}" data-text="${attr(entry.sentence)}">${icon("audio-lines")} الجملة</button>
+        <button class="small-btn" type="button" data-action="speak" data-lang="${lang}" data-text="${attr(entry.sentence)}">${icon("sparkles")} صوت ذكي للجملة</button>
         <button class="small-btn${saved ? " saved" : ""}" type="button" data-action="save-item" data-item-id="${entry.id}">
-          ${icon(saved ? "check" : "plus")} ${saved ? "محفوظة" : "حفظ"}
+          ${icon(saved ? "check" : "plus")} ${saved ? "تمت دراستها" : "حفظ الدرس"}
         </button>
       </div>
     </article>
+  `;
+}
+
+function renderWordToken(word, lang) {
+  return `
+    <div class="word-token-card">
+      <div>
+        <strong dir="ltr">${escapeHtml(word.word)}</strong>
+        <span>${escapeHtml(word.pos)}</span>
+      </div>
+      <p>${escapeHtml(word.ar)}</p>
+      <button class="icon-btn" type="button" data-action="speak" data-lang="${lang}" data-text="${attr(word.word)}" aria-label="قراءة الكلمة">${icon("volume-2")}</button>
+    </div>
   `;
 }
 
@@ -845,13 +1212,17 @@ function renderQuizView() {
 
   if (quiz.done) {
     const scorePercent = Math.round((quiz.score / quiz.questions.length) * 100);
+    const label = quiz.scope === "sentence" ? "نتيجة اختبار الجملة" : "نتيجة اختبار المرحلة";
+    const note = quiz.scope === "sentence"
+      ? "سيتم حفظ الجملة في صفحة الألعاب والمراجعة، ثم تنتقل للجملة التالية."
+      : "سيتم حفظ المرحلة كاملة وإدخال جملها في صفحة الألعاب والمراجعة.";
     return `
       <section class="quiz-panel">
-        <p class="eyebrow">نتيجة الاختبار</p>
+        <p class="eyebrow">${label}</p>
         <h2>${scorePercent}%</h2>
-        <p class="muted">أجبت إجابة صحيحة على ${quiz.score} من ${quiz.questions.length}. تم حفظ كلمات المرحلة في المراجعة.</p>
+        <p class="muted">أجبت إجابة صحيحة على ${quiz.score} من ${quiz.questions.length}. ${note}</p>
         <div class="quiz-actions">
-          <button class="secondary-btn" type="button" data-action="finish-quiz">${icon("check-circle")} حفظ النتيجة</button>
+          <button class="secondary-btn" type="button" data-action="finish-quiz">${icon("check-circle")} حفظ ومتابعة</button>
           <button class="ghost-btn" type="button" data-action="nav" data-view="learn">${icon("book-open")} العودة للتعلم</button>
         </div>
       </section>
@@ -864,7 +1235,7 @@ function renderQuizView() {
     <section class="quiz-panel">
       <div class="view-title">
         <div>
-          <p class="eyebrow">اختبار المرحلة</p>
+          <p class="eyebrow">${quiz.scope === "sentence" ? "اختبار الجملة" : "اختبار المرحلة"}</p>
           <h1>سؤال ${quiz.index + 1} من ${quiz.questions.length}</h1>
         </div>
         <span class="stat-pill">${icon("trophy")} ${quiz.score} صحيحة</span>
@@ -935,7 +1306,7 @@ function renderDictionaryState() {
 
   const totalSenses = results.reduce((sum, result) => sum + result.senses.length, 0);
   return `
-    <div class="source-note">عدد المعاني الموجودة: ${totalSenses}. بيانات القاموس من FreeDictionaryAPI/Wiktionary وWiktApi/Kaikki، ومع التركية يضاف TDK عند توفر الاتصال.</div>
+    <div class="source-note">عدد المعاني والأمثلة: ${totalSenses}. القاموس يبحث في FreeDictionaryAPI/Wiktionary، WiktApi/Kaikki، TDK للتركية، وTatoeba للجمل السياقية.</div>
     <div class="dictionary-results">
       ${results.map(renderDictionaryResult).join("")}
     </div>
@@ -982,13 +1353,14 @@ function renderReviewView() {
   const lang = activeLang();
   const items = getStudiedItems(lang);
   const review = state.review;
+  const reviewedBefore = state.currentUser?.reviewStats?.[lang]?.reviewedLessons || 0;
 
   if (!items.length) {
     return `
       <section class="review-panel">
-        <p class="eyebrow">المراجعة</p>
-        <h1>احفظ بعض البطاقات أولًا</h1>
-        <p class="muted">أي كلمة تحفظها من الدروس ستدخل هنا في اختبار سريع يشبه اللعبة.</p>
+        <p class="eyebrow">الألعاب</p>
+        <h1>أكمل درسًا أولًا</h1>
+        <p class="muted">كل جملة تنهي اختبارها ستدخل هنا في تحديات مراجعة متتابعة.</p>
         <button class="secondary-btn" type="button" data-action="nav" data-view="learn">${icon("book-open")} الذهاب للتعلم</button>
       </section>
     `;
@@ -999,14 +1371,15 @@ function renderReviewView() {
       <section class="review-panel">
         <div class="view-title">
           <div>
-            <p class="eyebrow">مراجعة ذكية</p>
-            <h1>اختبار سريع من ${items.length} بطاقة محفوظة</h1>
-            <p>كل جولة تختبر الذاكرة بالمعنى والكلمة والجملة.</p>
+            <p class="eyebrow">الألعاب</p>
+            <h1>تحديات متتابعة لكل الدروس التي درستها</h1>
+            <p>كل تحدي يراجع جملة وكلماتها، والعداد يحسب عدد الدروس التي تمت مراجعتها.</p>
           </div>
           <button class="secondary-btn" type="button" data-action="start-review">${icon("play")} ابدأ المراجعة</button>
         </div>
         <div class="metric-grid">
-          <div class="metric"><strong>${items.length}</strong><span>بطاقات جاهزة</span></div>
+          <div class="metric"><strong>${reviewedBefore}</strong><span>عدد الدروس التي تمت مراجعتها</span></div>
+          <div class="metric"><strong>${items.length}</strong><span>دروس جاهزة الآن</span></div>
           <div class="metric"><strong>${getBestReviewScore(lang)}%</strong><span>أفضل نتيجة</span></div>
         </div>
       </section>
@@ -1016,11 +1389,11 @@ function renderReviewView() {
   if (review.done) {
     return `
       <section class="review-panel">
-        <p class="eyebrow">نهاية الجولة</p>
-        <h1>${Math.round((review.score / review.total) * 100)}%</h1>
+        <p class="eyebrow">الألعاب</p>
+        <h1>مبروك، راجعت كل الدروس</h1>
         <p class="muted">نتيجتك ${review.score} من ${review.total}. أعلى سلسلة صحيحة وصلت لها: ${review.bestStreak}.</p>
         <div class="review-actions">
-          <button class="secondary-btn" type="button" data-action="start-review">${icon("rotate-cw")} جولة جديدة</button>
+          <button class="secondary-btn" type="button" data-action="start-review">${icon("play")} جولة جديدة</button>
           <button class="ghost-btn" type="button" data-action="nav" data-view="learn">${icon("book-open")} العودة للتعلم</button>
         </div>
       </section>
@@ -1033,7 +1406,7 @@ function renderReviewView() {
     <section class="review-panel">
       <div class="view-title">
         <div>
-          <p class="eyebrow">الجولة ${review.round} من ${review.total}</p>
+          <p class="eyebrow">عدد الدروس التي تمت مراجعتها: ${review.reviewedCount} / ${review.total}</p>
           <h1>${escapeHtml(q.prompt)}</h1>
         </div>
         <div class="topbar-actions">
@@ -1079,7 +1452,7 @@ function renderProfileView() {
         <button class="language-option disabled" type="button" disabled><strong>لغة جديدة</strong><span>تضاف مستقبلًا</span></button>
       </div>
       <div class="profile-grid">
-        <div class="metric"><strong>${getStudiedItems(lang).length}</strong><span>كلمات محفوظة</span></div>
+        <div class="metric"><strong>${getStudiedItems(lang).length}</strong><span>دروس محفوظة</span></div>
         <div class="metric"><strong>${getCompletedStages(lang).length}</strong><span>مراحل مكتملة</span></div>
         <div class="metric"><strong>${getBestReviewScore(lang)}%</strong><span>أفضل مراجعة</span></div>
       </div>
@@ -1113,6 +1486,7 @@ async function switchUserLanguage(lang) {
     state.dictionary.lang = lang;
     state.selectedLevel = 0;
     state.selectedStage = 0;
+    state.selectedSentence = 0;
     await persistUser(state.currentUser, true);
   }
   render();
@@ -1122,6 +1496,7 @@ function startStageQuiz() {
   const lang = activeLang();
   const stage = getCurrentStage();
   state.quiz = {
+    scope: "stage",
     lang,
     levelIndex: state.selectedLevel,
     stageIndex: state.selectedStage,
@@ -1135,24 +1510,71 @@ function startStageQuiz() {
   render();
 }
 
+function startSentenceQuiz() {
+  const lang = activeLang();
+  const sentence = getCurrentSentence();
+  state.quiz = {
+    scope: "sentence",
+    lang,
+    levelIndex: state.selectedLevel,
+    stageIndex: state.selectedStage,
+    sentenceIndex: state.selectedSentence,
+    sentenceId: sentence.id,
+    index: 0,
+    score: 0,
+    done: false,
+    questions: createSentenceQuestions(sentence, lang),
+  };
+  state.view = "learn";
+  render();
+}
+
 function createStageQuestions(stageItems, lang) {
-  const all = flattenItems(lang);
+  const allWords = flattenWords(lang);
   const questions = [];
-  stageItems.forEach((entry) => {
-    questions.push({
-      prompt: `ما معنى "${entry.word}"؟`,
-      answer: entry.ar,
-      voice: entry.word,
-      options: makeOptions(entry.ar, all.map((x) => x.ar)),
-    });
-    questions.push({
-      prompt: `اختر الكلمة التي تعني: ${entry.ar}`,
-      answer: entry.word,
-      voice: entry.sentence,
-      options: makeOptions(entry.word, all.map((x) => x.word)),
+  stageItems.forEach((sentence) => {
+    sentence.words.forEach((word) => {
+      questions.push({
+        prompt: `ما معنى "${word.word}"؟`,
+        answer: word.ar,
+        voice: word.word,
+        options: makeOptions(word.ar, allWords.map((x) => x.ar)),
+      });
+      questions.push({
+        prompt: `اختر الكلمة التي تعني: ${word.ar}`,
+        answer: word.word,
+        voice: sentence.sentence,
+        options: makeOptions(word.word, allWords.map((x) => x.word)),
+      });
     });
   });
-  return shuffle(questions).slice(0, 8);
+  return shuffle(questions).slice(0, 14);
+}
+
+function createSentenceQuestions(sentence, lang) {
+  const allWords = flattenWords(lang);
+  const questions = [];
+  sentence.words.forEach((word) => {
+    questions.push({
+      prompt: `ما معنى "${word.word}" في الجملة؟`,
+      answer: word.ar,
+      voice: word.word,
+      options: makeOptions(word.ar, allWords.map((x) => x.ar)),
+    });
+    questions.push({
+      prompt: `اختر الكلمة المناسبة للمعنى: ${word.ar}`,
+      answer: word.word,
+      voice: sentence.sentence,
+      options: makeOptions(word.word, allWords.map((x) => x.word)),
+    });
+  });
+  questions.push({
+    prompt: "اختر الترجمة العربية الأقرب للجملة",
+    answer: sentence.sentenceAr,
+    voice: sentence.sentence,
+    options: makeOptions(sentence.sentenceAr, flattenItems(lang).map((x) => x.sentenceAr)),
+  });
+  return shuffle(questions).slice(0, 6);
 }
 
 function answerQuiz(answer) {
@@ -1180,6 +1602,27 @@ async function finishQuiz() {
   const scorePercent = Math.round((quiz.score / quiz.questions.length) * 100);
   const lang = quiz.lang;
   ensureProgress(lang);
+
+  if (quiz.scope === "sentence") {
+    state.currentUser.progress[lang].lessonScores[quiz.sentenceId] = {
+      score: scorePercent,
+      correct: quiz.score,
+      total: quiz.questions.length,
+      updatedAt: new Date().toISOString(),
+    };
+    await markItemStudied(quiz.sentenceId, true);
+    state.quiz = null;
+    if (quiz.sentenceIndex < getCurrentStage().items.length - 1) {
+      state.selectedSentence = quiz.sentenceIndex + 1;
+      showToast("تم حفظ الجملة. انتقلت للجملة التالية.");
+    } else {
+      showToast("أنهيت جمل المرحلة. يمكنك الآن دخول اختبار المرحلة.");
+    }
+    await persistUser(state.currentUser);
+    render();
+    return;
+  }
+
   state.currentUser.progress[lang].stageScores[quiz.stageKey] = {
     score: scorePercent,
     correct: quiz.score,
@@ -1200,39 +1643,43 @@ function startReview() {
   const lang = activeLang();
   const items = getStudiedItems(lang);
   if (!items.length) return;
+  const queue = shuffle(items);
   state.review = {
     lang,
-    items,
+    items: queue,
     round: 1,
-    total: Math.min(10, Math.max(5, items.length)),
+    total: queue.length,
+    reviewedCount: 0,
     score: 0,
     streak: 0,
     bestStreak: 0,
     done: false,
-    question: createReviewQuestion(items, lang),
+    question: createReviewQuestion(queue[0], lang),
   };
   render();
 }
 
-function createReviewQuestion(items, lang) {
-  const all = flattenItems(lang);
-  const entry = pick(items);
-  const type = Math.random() > 0.5 ? "meaning" : "word";
+function createReviewQuestion(entry, lang) {
+  const allWords = flattenWords(lang);
+  const word = pick(entry.words);
+  const type = Math.random() > 0.5 ? "meaning" : "sentence";
 
   if (type === "meaning") {
     return {
-      prompt: `اختر معنى: ${entry.word}`,
-      answer: entry.ar,
-      voice: entry.word,
-      options: makeOptions(entry.ar, all.map((x) => x.ar)),
+      prompt: `اختر معنى الكلمة: ${word.word}`,
+      answer: word.ar,
+      voice: word.word,
+      lessonId: entry.id,
+      options: makeOptions(word.ar, allWords.map((x) => x.ar)),
     };
   }
 
   return {
-    prompt: `اختر الكلمة المناسبة: ${entry.ar}`,
-    answer: entry.word,
+    prompt: "اختر الكلمة التي ظهرت في الجملة المسموعة",
+    answer: word.word,
     voice: entry.sentence,
-    options: makeOptions(entry.word, all.map((x) => x.word)),
+    lessonId: entry.id,
+    options: makeOptions(word.word, allWords.map((x) => x.word)),
   };
 }
 
@@ -1255,11 +1702,13 @@ async function nextReview() {
   if (!review) return;
 
   if (review.round >= review.total) {
+    review.reviewedCount = review.total;
     review.done = true;
     await saveReviewStats(review);
   } else {
+    review.reviewedCount += 1;
     review.round += 1;
-    review.question = createReviewQuestion(review.items, review.lang);
+    review.question = createReviewQuestion(review.items[review.round - 1], review.lang);
   }
   render();
 }
@@ -1272,6 +1721,7 @@ async function saveReviewStats(review) {
   stats.rounds = (stats.rounds || 0) + 1;
   stats.lastScore = scorePercent;
   stats.bestStreak = Math.max(stats.bestStreak || 0, review.bestStreak);
+  stats.reviewedLessons = (stats.reviewedLessons || 0) + review.total;
   stats.updatedAt = new Date().toISOString();
   state.currentUser.reviewStats[review.lang] = stats;
   await persistUser(state.currentUser, true);
@@ -1308,7 +1758,9 @@ async function lookupDictionary(query, lang) {
   const local = lookupLocalDictionary(query, lang);
   const tasks = [
     lookupFreeDictionary(query, lang),
+    lookupFreeDictionary(query, "all"),
     lookupWiktApi(query, lang),
+    lookupTatoebaExamples(query, lang),
   ];
 
   if (lang === "tr") {
@@ -1323,12 +1775,13 @@ async function lookupDictionary(query, lang) {
   const combined = dedupeDictionaryResults([...local, ...remote]);
   const limited = combined.slice(0, 8);
   await addArabicTranslations(limited, lang);
-  return limited;
+  if (limited.length) return limited;
+  return [await buildFallbackDictionaryResult(query, lang)];
 }
 
 function lookupLocalDictionary(query, lang) {
   const normalized = normalizeWord(query);
-  const matches = flattenItems(lang).filter((entry) => {
+  const matches = flattenWords(lang).filter((entry) => {
     return normalizeWord(entry.word) === normalized || normalizeWord(entry.ar).includes(normalized);
   });
 
@@ -1341,15 +1794,16 @@ function lookupLocalDictionary(query, lang) {
       {
         definition: entry.note,
         arDefinition: entry.ar,
-        example: entry.sentence,
-        exampleAr: entry.sentenceAr,
+        example: entry.example || "",
+        exampleAr: entry.exampleAr || "",
       },
     ],
   }));
 }
 
 async function lookupFreeDictionary(query, lang) {
-  const url = `https://freedictionaryapi.com/api/v1/entries/${LANGUAGE_META[lang].api}/${encodeURIComponent(query)}?translations=true`;
+  const code = lang === "all" ? "all" : LANGUAGE_META[lang].api;
+  const url = `https://freedictionaryapi.com/api/v1/entries/${code}/${encodeURIComponent(query)}?translations=true`;
   const data = await fetchJson(url);
   if (!data?.entries?.length) return [];
   return data.entries.slice(0, 4).map((entry) => {
@@ -1358,18 +1812,59 @@ async function lookupFreeDictionary(query, lang) {
       return {
         definition: sense.definition || "",
         arDefinition: arabicTranslation,
-        example: sense.examples?.[0] || "",
+        example: truncateText(sense.examples?.[0] || "", 220),
         exampleAr: "",
       };
     });
     return {
       word: data.word || query,
       part: entry.partOfSpeech || "",
-      source: "FreeDictionaryAPI",
+      source: lang === "all" ? "FreeDictionaryAPI · all" : "FreeDictionaryAPI",
       url: data.source?.url || "https://freedictionaryapi.com/",
       senses,
     };
   }).filter((entry) => entry.senses.length);
+}
+
+async function lookupTatoebaExamples(query, lang) {
+  const code = lang === "tr" ? "tur" : "eng";
+  const url = `https://api.tatoeba.org/v1/sentences?lang=${code}&q=${encodeURIComponent(query)}&trans:lang=ara&showtrans:lang=ara&sort=relevance&limit=5&is_unapproved=no&trans:is_unapproved=no`;
+  const data = await fetchJson(url);
+  const sentences = data?.data || [];
+  const senses = sentences
+    .map((sentence) => ({
+      definition: `Context example for "${query}"`,
+      arDefinition: "مثال سياقي من قاعدة جمل Tatoeba",
+      example: truncateText(sentence.text || "", 220),
+      exampleAr: getTatoebaArabic(sentence),
+    }))
+    .filter((sense) => sense.example)
+    .slice(0, 5);
+
+  if (!senses.length) return [];
+  return [{
+    word: query,
+    part: "examples",
+    source: "Tatoeba",
+    url: "https://tatoeba.org/",
+    senses,
+  }];
+}
+
+async function buildFallbackDictionaryResult(query, lang) {
+  const translated = await translateToArabic(query, lang);
+  return {
+    word: query,
+    part: "بحث موسع",
+    source: "ترجمان · بحث احتياطي",
+    url: "",
+    senses: [{
+      definition: `No direct dictionary entry was returned for "${query}", but the word was searched across the connected sources.`,
+      arDefinition: translated || "لم يرجع المصدر معنى مباشرًا، لكن القاموس متصل بمصادر موسعة ويمكن تجربة صيغة أخرى للكلمة.",
+      example: "",
+      exampleAr: "",
+    }],
+  };
 }
 
 async function lookupWiktApi(query, lang) {
@@ -1458,19 +1953,39 @@ async function translateToArabic(text, lang) {
 }
 
 async function fetchJson(url) {
-  const response = await fetch(url, {
-    headers: { Accept: "application/json" },
-  });
-  if (!response.ok) throw new Error(`Request failed: ${response.status}`);
-  return response.json();
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: "application/json" },
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+    return response.json();
+  } finally {
+    window.clearTimeout(timeout);
+  }
 }
 
 function getWiktExample(sense) {
   const examples = sense.examples || [];
   const first = examples[0];
   if (!first) return "";
-  if (typeof first === "string") return first;
-  return first.text || first.example || "";
+  if (typeof first === "string") return truncateText(first, 220);
+  return truncateText(first.text || first.example || "", 220);
+}
+
+function getTatoebaArabic(sentence) {
+  const translations = flattenDeep(sentence.translations || sentence.translation || []);
+  const arabic = translations.find((entry) => {
+    return entry?.lang === "ara" || entry?.language === "ara" || entry?.language?.code === "ara";
+  });
+  return arabic?.text || "";
+}
+
+function flattenDeep(value) {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => Array.isArray(entry) ? flattenDeep(entry) : [entry]);
 }
 
 async function markItemStudied(itemId, silent = false) {
@@ -1480,13 +1995,14 @@ async function markItemStudied(itemId, silent = false) {
   if (!entry) return;
   state.currentUser.studied[lang][entry.id] = {
     itemId: entry.id,
-    word: entry.word,
-    ar: entry.ar,
+    sentence: entry.sentence,
+    sentenceAr: entry.sentenceAr,
+    words: entry.words,
     studiedAt: new Date().toISOString(),
   };
   await persistUser(state.currentUser, true);
-  if (!silent) showToast("تم حفظ البطاقة في المراجعة.");
-  render();
+  if (!silent) showToast("تم حفظ الدرس في الألعاب والمراجعة.");
+  if (!silent) render();
 }
 
 async function markCurrentStageStudied() {
@@ -1501,8 +2017,9 @@ async function markStageStudied(levelIndex, stageIndex, lang, silent = false) {
   stage.items.forEach((entry) => {
     state.currentUser.studied[lang][entry.id] = {
       itemId: entry.id,
-      word: entry.word,
-      ar: entry.ar,
+      sentence: entry.sentence,
+      sentenceAr: entry.sentenceAr,
+      words: entry.words,
       studiedAt: new Date().toISOString(),
     };
   });
@@ -1557,6 +2074,7 @@ function ensureUserShape(user) {
     shaped.progress[lang] = shaped.progress[lang] || {};
     shaped.progress[lang].completedStages = shaped.progress[lang].completedStages || {};
     shaped.progress[lang].stageScores = shaped.progress[lang].stageScores || {};
+    shaped.progress[lang].lessonScores = shaped.progress[lang].lessonScores || {};
     shaped.studied[lang] = shaped.studied[lang] || {};
     shaped.reviewStats[lang] = shaped.reviewStats[lang] || { bestScore: 0, rounds: 0 };
   });
@@ -1577,16 +2095,39 @@ function getCurrentStage() {
   return CURRICULUM[lang].levels[state.selectedLevel].stages[state.selectedStage];
 }
 
+function getCurrentSentence() {
+  const stage = getCurrentStage();
+  return stage.items[state.selectedSentence] || stage.items[0];
+}
+
 function clampSelectedStage() {
   const lang = activeLang();
   const levels = CURRICULUM[lang].levels;
   state.selectedLevel = Math.min(Math.max(state.selectedLevel, 0), levels.length - 1);
   const stages = levels[state.selectedLevel].stages;
   state.selectedStage = Math.min(Math.max(state.selectedStage, 0), stages.length - 1);
+  state.selectedSentence = Math.min(Math.max(state.selectedSentence, 0), stages[state.selectedStage].items.length - 1);
 }
 
 function flattenItems(lang) {
   return CURRICULUM[lang].levels.flatMap((level) => level.stages.flatMap((stage) => stage.items));
+}
+
+function flattenWords(lang) {
+  const seen = new Set();
+  return flattenItems(lang).flatMap((entry) => {
+    return (entry.words || []).map((word) => ({
+      ...word,
+      note: entry.topic,
+      example: entry.sentence,
+      exampleAr: entry.sentenceAr,
+    }));
+  }).filter((word) => {
+    const key = normalizeWord(word.word);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function getStudiedItems(lang) {
@@ -1658,6 +2199,12 @@ function firstText(values) {
   return values.find((value) => typeof value === "string" && value.trim()) || "";
 }
 
+function truncateText(value, maxLength) {
+  const text = String(value || "").trim();
+  if (text.length <= maxLength) return text;
+  return `${text.slice(0, maxLength).trim()}...`;
+}
+
 function normalizeWord(value) {
   return String(value || "")
     .trim()
@@ -1678,15 +2225,62 @@ async function hashPassword(password) {
   return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function speak(text, lang) {
+async function speak(text, lang) {
   const cleanText = String(text || "").trim();
-  if (!cleanText || !("speechSynthesis" in window)) return;
+  if (!cleanText) return;
+
+  const aiEndpoint = localStorage.getItem("tarjuman_tts_endpoint");
+  if (aiEndpoint) {
+    try {
+      const response = await fetch(aiEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: cleanText, lang: LANGUAGE_META[lang]?.speech || "en-US" }),
+      });
+      if (response.ok) {
+        const blob = await response.blob();
+        const audio = new Audio(URL.createObjectURL(blob));
+        await audio.play();
+        return;
+      }
+    } catch (error) {
+      // Fall back to the best installed browser voice.
+    }
+  }
+
+  if (!("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(cleanText);
   utterance.lang = LANGUAGE_META[lang]?.speech || "en-US";
-  utterance.rate = 0.88;
+  const voice = pickBestVoice(utterance.lang);
+  if (voice) utterance.voice = voice;
+  utterance.rate = 0.82;
   utterance.pitch = 1;
   window.speechSynthesis.speak(utterance);
+}
+
+function pickBestVoice(langCode) {
+  const voices = window.speechSynthesis.getVoices?.() || [];
+  const prefix = langCode.toLowerCase().split("-")[0];
+  const candidates = voices.filter((voice) => voice.lang.toLowerCase().startsWith(prefix));
+  const scoreVoice = (voice) => {
+    const name = voice.name.toLowerCase();
+    let score = 0;
+    if (name.includes("neural")) score += 8;
+    if (name.includes("natural")) score += 7;
+    if (name.includes("premium")) score += 6;
+    if (name.includes("enhanced")) score += 5;
+    if (name.includes("microsoft")) score += 4;
+    if (name.includes("google")) score += 4;
+    if (name.includes("online")) score += 3;
+    if (voice.localService === false) score += 2;
+    return score;
+  };
+  return candidates.sort((a, b) => scoreVoice(b) - scoreVoice(a))[0] || voices[0] || null;
+}
+
+if ("speechSynthesis" in window) {
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
 }
 
 function showToast(message) {
